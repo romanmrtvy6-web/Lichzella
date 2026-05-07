@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lichzella — Trade Journal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;color:#111}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:190px;background:#fff;border-right:1px solid #e2e5ea;display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:1.1rem 1rem .9rem;border-bottom:1px solid #f0f2f5;display:flex;align-items:center;gap:8px}
+.flag{display:flex;flex-direction:column;width:34px;height:23px;border-radius:3px;overflow:hidden;border:0.5px solid rgba(0,0,0,.2);flex-shrink:0}
+.flag-top{flex:1;background:#002B7F}.flag-bot{flex:1;background:#CE1126}
+.app-name{font-size:17px;font-weight:700;color:#111;letter-spacing:-.02em}
+.app-name b{color:#002B7F}
+.app-sub{font-size:10px;color:#bbb;margin-top:1px}
+.sidebar-nav{padding:.6rem 0;flex:1}
+.nav-item{display:flex;align-items:center;gap:8px;padding:.5rem .9rem;font-size:13px;font-weight:500;color:#666;cursor:pointer;border-left:3px solid transparent}
+.nav-item:hover{background:#f8f9fb;color:#111}
+.nav-item.active{color:#002B7F;font-weight:700;border-left-color:#002B7F;background:#f0f4ff}
+.nav-icon{font-size:14px;width:18px;text-align:center}
+.sidebar-status{padding:.75rem;border-top:1px solid #f0f2f5}
+.status-label{font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem;font-weight:600}
+.status-item{display:flex;align-items:center;gap:6px;padding:.25rem 0;font-size:11px;color:#888}
+.dot{width:8px;height:8px;border-radius:50%;background:#ddd;flex-shrink:0}
+.dot.ok{background:#16a34a}
+.sidebar-upload-btn{margin:.75rem;padding:7px;border-radius:9px;border:1.5px dashed #93c5fd;background:#f0f7ff;font-size:12px;font-weight:600;cursor:pointer;color:#1d4ed8;text-align:center;width:calc(100% - 1.5rem)}
+.sidebar-upload-btn:hover{background:#dbeafe}
+.sidebar-summary{padding:.75rem;border-top:1px solid #f0f2f5}
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:.25rem 0;font-size:11px}
+.sum-key{color:#999}
+.sum-val{font-weight:700}
+.sum-val.pos{color:#002B7F}.sum-val.neg{color:#CE1126}
+.main{flex:1;min-width:0;padding:1.1rem;max-width:980px}
+.tab-content{display:none}.tab-content.active{display:block}
+.card{background:#fff;border-radius:14px;border:1px solid #e2e5ea;padding:1.1rem;margin-bottom:.9rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card-title{font-size:13px;font-weight:700;color:#333;margin-bottom:.85rem;display:flex;align-items:center;gap:6px}
+.src-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px}
+.src-badge.live{background:#dbeafe;color:#1d4ed8}
+.src-badge.chal{background:#fef3c7;color:#92400e}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin-bottom:.85rem}
+.sbox{background:#f8f9fb;border-radius:10px;padding:.5rem .6rem;border:1px solid #eef0f3;aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.sbox-lbl{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.sbox-val{font-size:17px;font-weight:700}
+.sbox-val.pos{color:#002B7F}.sbox-val.neg{color:#CE1126}.sbox-val.n{color:#111}
+.streak-box{background:#f8f9fb;border-radius:10px;padding:.5rem .7rem;border:1px solid #eef0f3;display:flex;align-items:center;justify-content:space-between;aspect-ratio:1/1}
+.streak-main .sl{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.streak-main .sv{font-size:19px;font-weight:700;line-height:1}
+.sv.pos{color:#002B7F}.sv.neg{color:#CE1126}.sv.n{color:#999}
+.streak-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ss-item{display:flex;align-items:center;gap:4px}
+.ss-dot{width:7px;height:7px;border-radius:50%}
+.ss-dot.w{background:#002B7F}.ss-dot.l{background:#CE1126}
+.ss-num{font-size:11px;font-weight:700}
+.ss-num.w{color:#002B7F}.ss-num.l{color:#CE1126}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
+.cal-nav button{font-size:16px;padding:4px 12px;border-radius:7px;border:1.5px solid #111;color:#111;background:#fff;cursor:pointer;font-weight:700;line-height:1}
+.cal-nav button:hover{background:#f0f2f5}
+.cal-title{font-size:15px;font-weight:700;color:#111}
+.cal-unified{display:grid;grid-template-columns:repeat(7,1fr) 72px;gap:2px}
+.cal-dow{text-align:center;font-size:10px;color:#999;padding:3px 0;font-weight:700}
+.cal-day{border-radius:5px;padding:3px;aspect-ratio:1/1;border:1px solid #e2e5ea;background:#fff;display:flex;flex-direction:column;gap:0;overflow:hidden}
+.cal-day.empty{background:#f8f9fb;border-color:#dde0e5}
+.cal-day.click{cursor:pointer}
+.cal-day.click:hover{transform:scale(1.04);box-shadow:0 3px 10px rgba(0,0,0,.12);z-index:1;position:relative}
+.cal-day-n{font-size:9px;color:#aaa;font-weight:700;margin-bottom:0}
+.cal-day.empty .cal-day-n{color:#ccc}
+.cal-day-t{font-size:10px;font-weight:700;line-height:1.1}
+.cal-day-r{font-size:8px;line-height:1.2;display:flex;align-items:center;gap:1px}
+.cal-day-r .rl{opacity:.65;font-weight:600}
+.cal-day-r .rv{font-weight:700}
+.cal-day.win{background:#dbeafe;border-color:#93c5fd}
+.cal-day.win .cal-day-n{color:#111}
+.cal-day.win .cal-day-t{color:#111}
+.cal-day.loss{background:#fee2e2;border-color:#fca5a5}
+.cal-day.loss .cal-day-n{color:#111}
+.cal-day.loss .cal-day-t{color:#111}
+.cal-day.notr{background:#f8f9fb;border-color:#e2e5ea}
+.rp{color:#111}.rn{color:#111}
+.wk{border-radius:5px;padding:3px 2px;border:1px solid #e2e5ea;background:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1px;aspect-ratio:1/1}
+.wk .wl{font-size:8px;color:#aaa;text-transform:uppercase}
+.wk .wp{font-size:10px;font-weight:700}
+.wk .wd{font-size:8px;color:#aaa}
+.wk.ww{background:#dbeafe;border-color:#93c5fd}
+.wk.ww .wl,.wk.ww .wd{color:#1e3a8a}
+.wk.ww .wp{color:#1d4ed8}
+.wk.wl_{background:#fee2e2;border-color:#fca5a5}
+.wk.wl_ .wl,.wk.wl_ .wd{color:#991b1b}
+.wk.wl_ .wp{color:#b91c1c}
+.leg{display:flex;gap:12px;margin-top:.6rem;font-size:10px;color:#888;flex-wrap:wrap}
+.leg-i{display:flex;align-items:center;gap:4px}
+.leg-d{width:9px;height:9px;border-radius:2px}
+.yr-title{font-size:11px;font-weight:700;color:#aaa;margin:.8rem 0 .45rem;text-transform:uppercase;letter-spacing:.05em}
+.ygrid{display:grid;grid-template-columns:44px repeat(12,1fr) 60px;gap:3px}
+.ygh{text-align:center;padding:3px 2px;font-size:10px;color:#aaa;font-weight:700}
+.ygy{padding:4px;font-weight:700;color:#111;font-size:12px;display:flex;align-items:center}
+.ygc{border-radius:5px;padding:4px 2px;text-align:center;border:1px solid #e2e5ea;background:#fff}
+.ygc.yw{background:#dbeafe;border-color:#93c5fd}.ygc.yw .yp{color:#1d4ed8}.ygc.yw .ys{color:#1e3a8a}
+.ygc.yl{background:#fee2e2;border-color:#fca5a5}.ygc.yl .yp{color:#b91c1c}.ygc.yl .ys{color:#991b1b}
+.ygc.ye{background:transparent;border-color:transparent}
+.ygc.yt{background:#f8f9fb;border-color:#d1d5db}
+.yp{font-size:10px;font-weight:700}
+.yt .yp.pos{color:#1d4ed8}.yt .yp.neg{color:#b91c1c}
+.ys{font-size:8px;margin-top:1px;color:#aaa}
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:.95rem 1.1rem;border-bottom:1px solid #f0f2f5}
+.modal-t{font-size:15px;font-weight:700}
+.modal-d{font-size:11px;color:#888;margin-top:2px}
+.modal-x{width:28px;height:28px;border-radius:50%;border:none;background:#f0f2f5;cursor:pointer;font-size:14px;color:#666;font-weight:700;display:flex;align-items:center;justify-content:center}
+.modal-x:hover{background:#e2e5ea}
+.modal-bd{padding:.95rem 1.1rem}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:.85rem}
+.ms-b{background:#f8f9fb;border-radius:9px;padding:.55rem .75rem;border:1px solid #eef0f3}
+.ms-l{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.ms-v{font-size:15px;font-weight:700}
+.ms-v.pos{color:#002B7F}.ms-v.neg{color:#CE1126}
+.ms-sec{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.04em;margin:.7rem 0 .4rem}
+.tr-row{display:flex;align-items:center;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid #f0f2f5;font-size:12px}
+.tr-row:last-child{border-bottom:none}
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge.active{background:#dbeafe;color:#1d4ed8}.badge.passed{background:#dcfce7;color:#15803d}
+.badge.failed{background:#fee2e2;color:#b91c1c}.badge.liq{background:#fef3c7;color:#92400e}
+.prog{margin-bottom:.7rem}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.prog-n{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em}
+.prog-v{font-size:12px;font-weight:700}
+.prog-bar{height:9px;background:#eef0f3;border-radius:6px;overflow:hidden}
+.prog-fill{height:100%;border-radius:6px}
+.fb{background:linear-gradient(90deg,#002B7F,#3b82f6)}.fr{background:linear-gradient(90deg,#CE1126,#f87171)}
+.fo{background:linear-gradient(90deg,#d97706,#fbbf24)}.fg{background:#d1d5db}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:.55rem .8rem;margin-top:.65rem;font-size:11px;color:#92400e;line-height:1.5}
+.liqb{background:#fef3c7;border:1.5px solid #fcd34d;border-radius:9px;padding:.55rem .8rem;margin-top:.65rem;font-size:11px;color:#92400e;font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:6px 8px;color:#888;font-weight:700;border-bottom:1.5px solid #e2e5ea;font-size:10px;text-transform:uppercase;background:#f8f9fb;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #f0f2f5}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#f8f9fb}
+.up-title{font-size:13px;font-weight:700;color:#111;margin-bottom:.3rem}
+.up-sub{font-size:12px;color:#666;margin-bottom:.8rem;line-height:1.5}
+.steps{display:flex;flex-direction:column;gap:5px;margin-bottom:.85rem}
+.step{display:flex;align-items:flex-start;gap:9px;padding:.5rem .7rem;background:#f8f9fb;border-radius:8px;border:1px solid #eef0f3}
+.step-n{width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-t{font-size:12px;color:#444;line-height:1.5}
+.step-t b{color:#111}
+.step-t code{background:#e8edf7;color:#002B7F;padding:1px 4px;border-radius:4px;font-size:11px;font-family:monospace}
+.up-area{display:flex;align-items:center;gap:10px}
+.up-btn{padding:7px 16px;border-radius:8px;border:none;background:#111;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.up-btn:hover{background:#333}
+.up-st{display:flex;align-items:center;gap:6px;font-size:12px;color:#666}
+.sep{height:1px;background:#e2e5ea;margin:1.1rem 0}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:.7rem}
+.si{background:#f8f9fb;border-radius:9px;padding:.65rem;border:1px solid #eef0f3}
+.si-l{font-size:10px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.si-i{width:100%;border:1.5px solid #e2e5ea;border-radius:7px;padding:5px 8px;font-size:13px;font-weight:700;color:#111;background:#fff}
+.si-i:focus{outline:none;border-color:#002B7F}
+.ap-btn{width:100%;padding:9px;border-radius:9px;border:none;background:#111;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.ap-btn:hover{background:#333}
+.ch-wrap{height:210px;position:relative}
+.cc{display:flex;gap:5px;margin-bottom:.5rem;flex-wrap:wrap;align-items:center}
+.cb{padding:3px 9px;border-radius:6px;border:1px solid #e2e5ea;background:#f8f9fb;font-size:11px;font-weight:600;cursor:pointer;color:#555}
+.cb:hover{background:#e8edf7;border-color:#93c5fd;color:#002B7F}
+.cb.active{background:#002B7F;color:#fff;border-color:#002B7F}
+.ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:5px}
+.ts{background:#f8f9fb;border-radius:8px;padding:.45rem .65rem;border:1px solid #eef0f3;text-align:center}
+.ts-l{font-size:9px;color:#aaa;text-transform:uppercase;letter-spacing:.03em;margin-bottom:1px}
+.ts-v{font-size:13px;font-weight:700;color:#111}
+.ts-v.pos{color:#002B7F}.ts-v.neg{color:#CE1126}
+.divd{height:1px;background:#f0f2f5;margin:.7rem 0}
+.no-data{text-align:center;color:#bbb;padding:2rem;font-size:13px}
+.hidden{display:none!important}
+
+/* WELCOME */
+.welcome-wrap{display:flex;align-items:flex-start;justify-content:center;padding:.5rem 0}
+.welcome-card{background:#fff;border-radius:14px;border:1px solid #e2e5ea;padding:1.1rem 1.2rem 1rem;box-shadow:0 1px 3px rgba(0,0,0,.05);width:100%;text-align:center}
+.w-title{font-size:23px;font-weight:800;color:#111;letter-spacing:-.02em;margin-bottom:.15rem}
+.w-title b{color:#002B7F}
+.w-sub{font-size:11px;color:#bbb;margin-bottom:.8rem}
+.cta-btn{display:inline-block;padding:10px 30px;border-radius:10px;border:none;background:#111;color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:1rem}
+.cta-btn:hover{background:#333}
+.welcome-divider{height:1px;background:#f0f0f0;margin:0 0 .9rem}
+.lich-name{font-size:13px;font-weight:700;color:#444;margin-bottom:.6rem;letter-spacing:.01em}
+.welcome-body{display:flex;gap:1.1rem;align-items:flex-start;text-align:left}
+.map-wrap{flex-shrink:0}
+.map-lbl{font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:.05em;font-weight:600;text-align:center;margin-top:.3rem}
+.facts-list{flex:1;display:flex;flex-direction:column;gap:0}
+.fact-gap{height:1rem}
+.fact{display:flex;gap:.4rem;line-height:1.45;padding:.22rem 0;border-bottom:1px solid #f8f8f8}
+.fact:last-child{border-bottom:none}
+.fact-lbl{color:#bbb;min-width:115px;flex-shrink:0;font-size:11.5px}
+.fact-val{font-weight:600;color:#222;font-size:12px}
+.fact-val a{color:#002B7F;text-decoration:none;font-weight:600}
+.fact-val a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="modal-ov hidden" id="mOv" onclick="closeMod(event)">
+  <div class="modal">
+    <div class="modal-hd"><div><div class="modal-t" id="mT"></div><div class="modal-d" id="mD"></div></div><button class="modal-x" onclick="closeModX()">✕</button></div>
+    <div class="modal-bd" id="mB"></div>
+  </div>
+</div>
+
+<div class="layout">
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="flag" style="width:32px;height:22px;border-radius:3px"><div class="flag-top"></div><div class="flag-bot"></div></div>
+    <div><div class="app-name">Lich<b>zella</b></div><div class="app-sub">Trade Journal</div></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="go('calendar')"><span class="nav-icon">📅</span>Kalendář</div>
+    <div class="nav-item" onclick="go('equity')"><span class="nav-icon">📈</span>Equity</div>
+    <div class="nav-item" onclick="go('challenge')"><span class="nav-icon">🏆</span>Challenge</div>
+    <div class="nav-item" onclick="go('trades')"><span class="nav-icon">📋</span>Obchody</div>
+    <div class="nav-item" onclick="go('settings')"><span class="nav-icon">⚙️</span>Nastavení</div>
+  </nav>
+  <div id="sbSum" class="sidebar-summary hidden">
+    <div class="status-label" style="font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem;font-weight:600">Rychlý přehled</div>
+    <div id="sbRows"></div>
+  </div>
+  <div class="sidebar-status">
+    <div class="status-label">Datové zdroje</div>
+    <div class="status-item"><div class="dot" id="dBal"></div><span id="lBal">Live účet</span></div>
+    <div class="status-item"><div class="dot" id="dOrd"></div><span id="lOrd">Challenge</span></div>
+  </div>
+  <button class="sidebar-upload-btn" onclick="go('upload')">📂 Nahrát data</button>
+</div>
+
+<div class="main">
+<div id="tab-calendar" class="tab-content active">
+  <!-- WELCOME SCREEN -->
+  <div id="calEmpty" class="welcome-wrap">
+    <div class="welcome-card">
+      <!-- Nadpis -->
+      <div class="w-title">Vítej v Lich<b>zelle</b></div>
+      <div class="w-sub">Trade Journal & Apex Challenge Tracker</div>
+      <!-- CTA -->
+      <button class="cta-btn" onclick="go('upload')">📂 Nahrát data →</button>
+      <!-- Vlajka s motem - přes celou šířku karty -->
+      <div style="margin:0.75rem -1.2rem 0.85rem -1.2rem;overflow:hidden">
+        <svg width="100%" height="82" viewBox="0 0 1000 82" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="1000" height="41" fill="#002B7F"/>
+          <rect x="0" y="41" width="1000" height="41" fill="#CE1126"/>
+          <text x="500" y="27" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-style="italic" font-weight="700" fill="#ffffff" letter-spacing="1">„Für Gott, Fürst und Vaterland"</text>
+          <text x="500" y="62" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="rgba(255,255,255,0.82)">„Pro Boha, knížete a vlast"</text>
+        </svg>
+      </div>
+      <div class="welcome-divider" style="margin-bottom:.75rem"></div>
+      <!-- Německý název -->
+      <div class="lich-name">🇱🇮 Fürstentum Liechtenstein</div>
+      <!-- Mapa + data -->
+      <div class="welcome-body">
+        <!-- Přesná mapa Lichtenštejnska -->
+        <div class="map-wrap">
+          <svg width="155" height="320" viewBox="0 0 155 320" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+            <!-- Pozadí - sousední země -->
+            <rect x="0" y="0" width="155" height="320" fill="#f0f0ee" rx="6"/>
+
+            <!-- ŠVÝCARSKO label vlevo -->
+            <text x="8" y="165" font-size="7.5" fill="#ccc" font-weight="600" transform="rotate(-90,8,165)" text-anchor="middle">ŠVÝCARSKO</text>
+
+            <!-- RAKOUSKO label vpravo nahoře -->
+            <text x="118" y="48" font-size="7" fill="#ccc" font-weight="600">RAKOUSKO</text>
+
+            <!-- Rýn - modrá čára vlevo (západní hranice) -->
+            <path d="M 32,10 C 30,40 29,75 30,110 C 31,145 32,178 31,212 C 30,245 28,272 29,305" stroke="#7ec8e3" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <!-- Rýn popis -->
+            <text x="17" y="172" font-size="7" fill="#7ec8e3" font-weight="600" transform="rotate(-90,17,172)" text-anchor="middle">Rýn</text>
+
+            <!-- LICHTENŠTEJNSKO - přesný obrys -->
+            <!-- Severní hranice od Rýnu (vlevo) na východ k Rakousku -->
+            <!-- Východní hranice sleduje horské hřebeny (nepravidelná) -->
+            <!-- Jižní hranice zpět k Rýnu -->
+            <path d="
+              M 30,14
+              C 45,12 62,11 78,13 C 92,14 106,18 116,25 C 122,30 126,38 128,48
+              C 130,58 131,70 132,82 C 133,94 132,106 133,118
+              C 134,130 135,142 134,154 C 133,165 131,176 130,187
+              C 129,198 128,210 126,221 C 124,232 121,242 119,253
+              C 117,264 115,275 112,285 C 109,295 105,304 100,310
+              L 29,310
+              C 29,285 29,260 30,235 C 31,210 31,185 30,160
+              C 29,135 29,110 30,85 C 31,60 31,37 30,14 Z
+            " fill="#dde8f0" stroke="#002B7F" stroke-width="1.8" stroke-linejoin="round"/>
+
+            <!-- Horské stínování na východní straně -->
+            <path d="M 100,48 L 110,58 L 118,72 L 114,85 L 120,98 L 116,112 L 122,126 L 118,140 L 122,154 L 118,168 L 120,182 L 116,196 L 118,210 L 112,224 L 108,238" stroke="#aac4d8" stroke-width="1" fill="none" opacity="0.5"/>
+
+            <!-- MĚSTA -->
+            <!-- Ruggell - sever -->
+            <circle cx="42" cy="28" r="2.5" fill="#555"/>
+            <text x="46" y="32" font-size="8" fill="#333" font-weight="500">Ruggell</text>
+
+            <!-- Schellenberg -->
+            <circle cx="70" cy="32" r="2" fill="#777"/>
+            <text x="74" y="36" font-size="7" fill="#555">Schellenberg</text>
+
+            <!-- Mauren -->
+            <circle cx="88" cy="50" r="2" fill="#777"/>
+            <text x="92" y="54" font-size="7" fill="#555">Mauren</text>
+
+            <!-- Gamprin -->
+            <circle cx="44" cy="62" r="2" fill="#777"/>
+            <text x="48" y="66" font-size="7" fill="#555">Gamprin</text>
+
+            <!-- Eschen -->
+            <circle cx="85" cy="72" r="2" fill="#777"/>
+            <text x="89" y="76" font-size="7" fill="#555">Eschen</text>
+
+            <!-- Nendeln -->
+            <circle cx="90" cy="88" r="1.8" fill="#888"/>
+            <text x="94" y="92" font-size="6.5" fill="#666">Nendeln</text>
+
+            <!-- Schaan -->
+            <circle cx="55" cy="122" r="2.5" fill="#444"/>
+            <text x="59" y="126" font-size="8" fill="#333" font-weight="500">Schaan</text>
+
+            <!-- Planken -->
+            <circle cx="102" cy="135" r="1.8" fill="#888"/>
+            <text x="82" y="148" font-size="6.5" fill="#666">Planken</text>
+
+            <!-- Vaduz - HLAVNÍ MĚSTO -->
+            <polygon points="48,157 50,163 57,163 51,167 53,174 48,170 43,174 45,167 39,163 46,163" fill="#002B7F"/>
+            <text x="60" y="166" font-size="9" fill="#002B7F" font-weight="700">Vaduz</text>
+            <text x="60" y="176" font-size="7" fill="#5577aa">hlavní město</text>
+
+            <!-- Triesenberg -->
+            <circle cx="108" cy="170" r="2" fill="#777"/>
+            <text x="84" y="186" font-size="7" fill="#555">Triesenberg</text>
+
+            <!-- Triesen -->
+            <circle cx="52" cy="215" r="2.5" fill="#444"/>
+            <text x="56" y="219" font-size="8" fill="#333" font-weight="500">Triesen</text>
+
+            <!-- Balzers -->
+            <circle cx="50" cy="270" r="2.5" fill="#444"/>
+            <text x="54" y="274" font-size="8" fill="#333" font-weight="500">Balzers</text>
+
+            <!-- Kompas -->
+            <g transform="translate(128,295)">
+              <text x="0" y="0" font-size="8" fill="#bbb" font-weight="700">N</text>
+              <line x1="4" y1="2" x2="4" y2="10" stroke="#bbb" stroke-width="1.2"/>
+              <polygon points="4,0 2,6 4,4 6,6" fill="#bbb"/>
+            </g>
+          </svg>
+          <div class="map-lbl">160 km² · 39 000 obyvatel</div>
+        </div>
+
+        <!-- Data + zajímavosti -->
+        <div class="facts-list">
+          <div class="fact"><span class="fact-lbl">Oficiální název</span><span class="fact-val">Knížectví Lichtenštejnsko</span></div>
+          <div class="fact"><span class="fact-lbl">Hlavní město</span><span class="fact-val">Vaduz – cca 5 700 ob.</span></div>
+          <div class="fact"><span class="fact-lbl">Rozloha</span><span class="fact-val">160 km² (menší než Brno)</span></div>
+          <div class="fact"><span class="fact-lbl">Počet obyvatel</span><span class="fact-val">cca 39 000</span></div>
+          <div class="fact"><span class="fact-lbl">Jazyk / Měna</span><span class="fact-val">němčina / CHF</span></div>
+          <div class="fact"><span class="fact-lbl">Zřízení</span><span class="fact-val">konstituční monarchie</span></div>
+          <div class="fact"><span class="fact-lbl">Hlava státu</span><span class="fact-val">Kníže Hans-Adam II.</span></div>
+          <div class="fact"><span class="fact-lbl">Sousedé</span><span class="fact-val">Švýcarsko (Z), Rakousko (V+S)</span></div>
+          <div class="fact-gap"></div>
+          <div class="fact"><span class="fact-lbl">Dvojpevninský stát</span><span class="fact-val">Jeden ze 2 na světě obklopených pevninskými státy (druhý: Uzbekistán)</span></div>
+          <div class="fact"><span class="fact-lbl">Bez armády</span><span class="fact-val">Zrušena po válce 1868 — a tu válku vyhrál</span></div>
+          <div class="fact"><span class="fact-lbl">Bohatství</span><span class="fact-val">HDP/ob. ~180 000 $ — jedno z nejvyšších na světě</span></div>
+          <div class="fact"><span class="fact-lbl">Firmy vs. lidé</span><span class="fact-val">Více registrovaných firem než obyvatel (nízké daně)</span></div>
+          <div class="fact"><span class="fact-lbl">Zuby světa</span><span class="fact-val">Sídlo Ivoclar Vivadent — největší výrobce zubních protéz</span></div>
+          <div class="fact"><span class="fact-lbl">Pendleři</span><span class="fact-val">⅓ pracovní síly dojíždí ze Švýcarska a Rakouska</span></div>
+          <div class="fact"><span class="fact-lbl">OSN člen od</span><span class="fact-val">1990 — jeden z posledních přijatých</span></div>
+          <div class="fact"><span class="fact-lbl">Rod nikdy doma</span><span class="fact-val">Liechtensteinové nenavštívili svou zemi až do roku 1842</span></div>
+          <div class="fact"><span class="fact-lbl">Schengen / EU</span><span class="fact-val">V Schengenu a celní unii se Švýcarskem, ale ne v EU</span></div>
+          <div class="fact"><span class="fact-lbl">Správa</span><span class="fact-val">11 obcí ve 2 krajích (Oberland a Unterland)</span></div>
+          <div class="fact-gap"></div>
+          <div class="fact"><span class="fact-lbl">Vztah s ČR</span><span class="fact-val">Diplomatické styky navázány teprve v roce 2009 — kvůli Benešovým dekretům, které vyvlastnily lichtenštejnský majetek v Čechách (přes 1 600 km²)</span></div>
+          <div class="fact"><span class="fact-lbl">Státní hymna</span><span class="fact-val">„Oben am jungen Rhein" — stejná melodie jako britská hymna God Save the King &nbsp;<a href="https://www.youtube.com/watch?v=fJYsJ81Omgs" target="_blank">▶ YouTube</a></span></div>
+        </div>
+      </div>
+
+
+    </div>
+  </div>
+  <!-- CALENDAR DASHBOARD -->
+  <div id="calDash" class="hidden">
+    <div id="lsCard" class="card hidden"><div class="card-title">📈 Live účet <span class="src-badge live">Account Balance History</span></div><div class="stats-grid" id="lsGrid"></div></div>
+    <div id="csCard" class="card hidden"><div class="card-title">🏆 Challenge <span class="src-badge chal">R Trader</span></div><div class="stats-grid" id="csGrid"></div></div>
+    <div class="card" style="padding:1rem">
+      <div style="display:flex;gap:1.1rem;align-items:flex-start">
+        <!-- Kalendář vlevo (menší) -->
+        <div style="flex:1;min-width:0">
+          <div class="cal-nav"><button onclick="cm(-1)">&#8592;</button><span class="cal-title" id="calT"></span><button onclick="cm(1)">&#8594;</button></div>
+          <div class="cal-unified" id="calG"></div>
+          <div class="leg" id="calLeg" style="margin-top:.5rem"></div>
+        </div>
+        <!-- Equity vpravo -->
+        <div style="width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:.6rem">
+          <div style="font-size:12px;font-weight:700;color:#333">Equity křivka</div>
+          <div style="position:relative;height:180px"><canvas id="miniEqChart"></canvas></div>
+          <div style="font-size:12px;font-weight:700;color:#333;margin-top:.2rem">Denní P&L</div>
+          <div style="position:relative;height:120px"><canvas id="miniDailyChart"></canvas></div>
+        </div>
+      </div>
+      <div class="yr-title">Roční přehled</div>
+      <div class="ygrid" id="yrG"></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-equity" class="tab-content"><div id="eqC"><div class="card no-data">Nahraj Account Balance History</div></div></div>
+<div id="tab-challenge" class="tab-content"><div id="chC"><div class="card no-data">Nahraj Order History</div></div></div>
+<div id="tab-trades" class="tab-content"><div id="trC"><div class="card no-data">Nahraj Order History</div></div></div>
+
+<div id="tab-settings" class="tab-content">
+  <div class="card">
+    <div class="card-title">Parametry Apex Challenge</div>
+    <div class="sg">
+      <div class="si"><div class="si-l">Velikost účtu ($)</div><input class="si-i" id="sSize" value="50000"></div>
+      <div class="si"><div class="si-l">Profit target ($)</div><input class="si-i" id="sTarget" value="3000"></div>
+      <div class="si"><div class="si-l">Max trailing drawdown ($)</div><input class="si-i" id="sDD" value="2500"></div>
+      <div class="si"><div class="si-l">Max denní ztráta ($)</div><input class="si-i" id="sDaily" value="2500"></div>
+      <div class="si"><div class="si-l">Min obchodní dny</div><input class="si-i" id="sDays" value="7"></div>
+      <div class="si"><div class="si-l">Max kontrakty</div><input class="si-i" id="sCon" value="10"></div>
+    </div>
+    <button class="ap-btn" onclick="applyP()">Použít a přepočítat</button>
+  </div>
+</div>
+
+<div id="tab-upload" class="tab-content">
+  <input type="file" id="fBal" accept=".csv" style="display:none">
+  <input type="file" id="fOrd" accept=".csv" style="display:none">
+  <div class="card">
+    <div class="up-title">📈 Live účet — Account Balance History</div>
+    <div class="up-sub">Pro <b>kalendář a equity křivku</b>. <span style="color:#aaa;font-style:italic">Volitelné.</span></div>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><div class="step-t">Přihlas se na <b>td.ninjatrader.com</b></div></div>
+      <div class="step"><div class="step-n">2</div><div class="step-t"><b>Reports → Statements and Reports</b></div></div>
+      <div class="step"><div class="step-n">3</div><div class="step-t">Typ: <code>Account Balance History</code> → stáhni <b>CSV</b></div></div>
+    </div>
+    <div class="up-area">
+      <button class="up-btn" onclick="document.getElementById('fBal').click()">Vybrat soubor</button>
+      <div class="up-st"><div class="dot" id="dBal2"></div><span id="lBal2">Čeká na soubor</span></div>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="card">
+    <div class="up-title">🏆 Challenge — Order History (R Trader)</div>
+    <div class="up-sub">Pro <b>challenge tracker</b>. <span style="color:#aaa;font-style:italic">Volitelné.</span></div>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><div class="step-t"><b>R Trader</b> → Apex účet</div></div>
+      <div class="step"><div class="step-n">2</div><div class="step-t"><b>Account → Order History</b></div></div>
+      <div class="step"><div class="step-n">3</div><div class="step-t">Datum od <b>začátku challenge</b> → <b>Export CSV</b></div></div>
+    </div>
+    <div class="up-area">
+      <button class="up-btn" onclick="document.getElementById('fOrd').click()">Vybrat soubor</button>
+      <div class="up-st"><div class="dot" id="dOrd2"></div><span id="lOrd2">Čeká na soubor</span></div>
+    </div>
+  </div>
+  <div style="background:#f0f7ff;border:1px solid #93c5fd;border-radius:12px;padding:.9rem;font-size:12px;color:#1e3a8a;line-height:1.6">
+    <b>💡 Tip:</b> Data zůstávají pouze v tvém prohlížeči — nikam se neodesílají.
+  </div>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammerjs/2.0.8/hammer.min.js"></script>
+<script>
+let DD=[],CY,CM,CH={};
+let AT=[],CDM={};
+let hB=false,hO=false;
+let P={accountSize:50000,profitTarget:3000,maxDD:2500,dailyLoss:2500,minDays:7};
+const TABS=['calendar','equity','challenge','trades','settings','upload'];
+
+function go(n){
+  document.querySelectorAll('.nav-item').forEach((t,i)=>t.classList.toggle('active',TABS[i]===n));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+n).classList.add('active');
+  if(n==='equity'&&hB)renderEq();
+}
+
+function pCSV(line){const r=[];let c='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){q=!q;continue;}if(ch===','&&!q){r.push(c);c='';continue;}c+=ch;}r.push(c);return r;}
+function pNum(s){return parseFloat(String(s).replace(/["$\s]/g,'').replace(/,/g,''))||0;}
+
+document.getElementById('fBal').addEventListener('change',e=>{if(e.target.files[0]){const r=new FileReader();r.onload=x=>parseBal(x.target.result);r.readAsText(e.target.files[0]);}});
+function parseBal(txt){
+  const lines=txt.split('\n').map(l=>l.trim()).filter(l=>l);
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const c=pCSV(lines[i]);if(c.length<5)continue;
+    const ds=c[2].trim(),do_=new Date(ds+'T12:00:00');
+    if(isNaN(do_))continue;
+    rows.push({ds,do_,bal:pNum(c[3]),pnl:pNum(c[4])});
+  }
+  if(!rows.length){alert('Nepodařilo se načíst data.');return;}
+  DD=rows.sort((a,b)=>a.do_-b.do_);
+  hB=true;
+  ['dBal','dBal2'].forEach(id=>document.getElementById(id).className='dot ok');
+  document.getElementById('lBal').textContent='Live ✓';
+  document.getElementById('lBal2').textContent='Načteno ✓ ('+DD.length+' dní)';
+  boot();go('calendar');
+}
+
+const PV={'ES':50,'NQ':20,'MES':5,'MNQ':2,'CL':1000,'GC':100,'YM':5,'RTY':50};
+function pv(s){for(const k of Object.keys(PV)){if(s.startsWith(k))return PV[k];}return 50;}
+document.getElementById('fOrd').addEventListener('change',e=>{if(e.target.files[0]){const r=new FileReader();r.onload=x=>parseOrd(x.target.result);r.readAsText(e.target.files[0]);}});
+function parseOrd(txt){
+  const lines=txt.split('\n').map(l=>l.trim());
+  let inC=false;const fills=[];
+  for(const line of lines){
+    if(line.startsWith('Completed Orders')){inC=true;continue;}
+    if(!inC||!line.startsWith('"'))continue;
+    const c=pCSV(line);if(c.length<16)continue;
+    const st=c[1],rm=c[2],si=c[3],qty=parseInt(c[4])||0,sym=c[6],pr=parseFloat(c[8])||0,ts=c[14];
+    if(st!=='Filled'||qty===0||pr===0)continue;
+    fills.push({account:c[0],si,qty,sym,pr,time:new Date(ts.replace(' ','T')),ts,isL:rm&&rm.toLowerCase().includes('auto liquidation')});
+  }
+  if(!fills.length){alert('Žádné vyplněné ordery.');return;}
+  fills.sort((a,b)=>a.time-b.time);
+  AT=[];
+  const grp={};
+  for(const f of fills){const k=f.account+'|'+f.sym;if(!grp[k])grp[k]=[];grp[k].push(f);}
+  for(const k of Object.keys(grp)){
+    const [acc,sym]=k.split('|');const p=pv(sym);
+    const lq=[],sq=[];
+    for(const f of grp[k]){
+      if(f.si==='B'){
+        let rem=f.qty;
+        while(rem>0&&sq.length>0){const s=sq[0];const m=Math.min(rem,s.qty);AT.push({acc,sym,si:'Short',en:s.pr,ex:f.pr,qty:m,pnl:(s.pr-f.pr)*m*p,time:f.time,ts:f.ts,isL:f.isL});s.qty-=m;rem-=m;if(s.qty===0)sq.shift();}
+        if(rem>0)lq.push({qty:rem,pr:f.pr});
+      }else{
+        let rem=f.qty;
+        while(rem>0&&lq.length>0){const l=lq[0];const m=Math.min(rem,l.qty);AT.push({acc,sym,si:'Long',en:l.pr,ex:f.pr,qty:m,pnl:(f.pr-l.pr)*m*p,time:f.time,ts:f.ts,isL:f.isL});l.qty-=m;rem-=m;if(l.qty===0)lq.shift();}
+        if(rem>0)sq.push({qty:rem,pr:f.pr});
+      }
+    }
+  }
+  CDM={};
+  for(const t of AT){const d=t.time.toISOString().slice(0,10);if(!CDM[d])CDM[d]=0;CDM[d]+=t.pnl;}
+  hO=true;
+  ['dOrd','dOrd2'].forEach(id=>document.getElementById(id).className='dot ok');
+  document.getElementById('lOrd').textContent='Challenge ✓';
+  document.getElementById('lOrd2').textContent='Načteno ✓ ('+AT.length+' obchodů)';
+  boot();renderChal();renderTrades();go('calendar');
+}
+
+function getLd(){
+  const d=[];
+  if(DD.length)d.push(DD[DD.length-1].do_);
+  if(Object.keys(CDM).length){const k=Object.keys(CDM).sort();d.push(new Date(k[k.length-1]+'T12:00:00'));}
+  return d.length?new Date(Math.max(...d)):new Date();
+}
+function boot(){
+  if(!hB&&!hO)return;
+  const ld=getLd();CY=ld.getFullYear();CM=ld.getMonth();
+  document.getElementById('calEmpty').classList.add('hidden');
+  document.getElementById('calDash').classList.remove('hidden');
+  renderAll();updateSB();
+}
+
+
+
+function renderMiniCharts(){
+  if(!hB)return;
+  const eqEl=document.getElementById('miniEqChart');
+  const daEl=document.getElementById('miniDailyChart');
+  if(!eqEl||!daEl)return;
+  const opts={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},scales:{x:{ticks:{maxTicksLimit:6,autoSkip:true,color:'#bbb',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#bbb',font:{size:9},callback:v=>v+'$'},grid:{color:'#f5f5f5'}}}};
+  if(CH.meq)CH.meq.destroy();
+  CH.meq=new Chart(eqEl,{type:'line',data:{labels:DD.map(d=>d.ds.slice(5)),datasets:[{data:DD.map(d=>+d.bal.toFixed(0)),borderColor:'#1d4ed8',backgroundColor:'rgba(29,78,216,0.06)',borderWidth:1.5,pointRadius:0,tension:.3,fill:true}]},options:opts});
+  const tr=DD.filter(d=>d.pnl!==0);
+  const dd=tr.map(d=>+d.pnl.toFixed(0));
+  const barOpts={...opts,scales:{x:{...opts.scales.x,ticks:{maxTicksLimit:6,autoSkip:true,color:'#bbb',font:{size:9}}},y:{...opts.scales.y}}};
+  if(CH.mda)CH.mda.destroy();
+  CH.mda=new Chart(daEl,{type:'bar',data:{labels:tr.map(d=>d.ds.slice(5)),datasets:[{data:dd,backgroundColor:dd.map(v=>v>=0?'rgba(29,78,216,0.7)':'rgba(206,17,38,0.7)'),borderRadius:2,barPercentage:0.8}]},options:barOpts});
+}
+function renderAll(){renderLS();renderCS();renderCal();renderYr();renderMiniCharts();}
+function f2(n){return(n>0?'+$':n<0?'-$':'$')+Math.abs(n).toFixed(2);}
+function f0(n){return(n>0?'+$':n<0?'-$':'$')+Math.abs(n).toFixed(0);}
+function wkN(d){const fd=new Date(d.getFullYear(),d.getMonth(),1).getDay();const off=fd===0?6:fd-1;return Math.ceil((d.getDate()+off)/7);}
+function glP(iso){const d=DD.find(x=>x.ds===iso);return d?d.pnl:0;}
+function glB(iso){const d=DD.find(x=>x.ds===iso);return d?d.bal:null;}
+function cSt(arr){
+  const w=arr.filter(t=>t.pnl>0),l=arr.filter(t=>t.pnl<0);
+  const tot=arr.reduce((s,t)=>s+t.pnl,0),wr=arr.length?w.length/arr.length*100:0;
+  const aw=w.length?w.reduce((s,t)=>s+t.pnl,0)/w.length:0;
+  const al=l.length?Math.abs(l.reduce((s,t)=>s+t.pnl,0)/l.length):0;
+  const gw=w.reduce((s,t)=>s+t.pnl,0),gl_=Math.abs(l.reduce((s,t)=>s+t.pnl,0));
+  return{tot,wr,aw,al,pf:gl_>0?gw/gl_:0,w:w.length,l:l.length,n:arr.length};
+}
+function cSD(sd){
+  if(!sd.length)return{cur:{count:0,type:'none'},lw:0,ll:0};
+  const sg=[];let cur={type:sd[0].pnl>0?'win':'loss',count:1};
+  for(let i=1;i<sd.length;i++){const t=sd[i].pnl>0?'win':'loss';if(t===cur.type)cur.count++;else{sg.push({...cur});cur={type:t,count:1};}}
+  sg.push({...cur});
+  const c=sg[sg.length-1];let lw=0,ll=0;
+  for(let i=sg.length-1;i>=0;i--){if(sg[i].type==='win'&&!lw)lw=sg[i].count;if(sg[i].type==='loss'&&!ll)ll=sg[i].count;if(lw&&ll)break;}
+  return{cur:c,lw,ll};
+}
+function strBox(d){
+  const cls=d.cur.type==='win'?'pos':d.cur.type==='loss'?'neg':'n';
+  const lbl=d.cur.count>0?d.cur.count+'d':'—';
+  return'<div class="streak-box"><div class="streak-main"><div class="sl">Current day streak</div><div class="sv '+cls+'">'+lbl+'</div></div><div class="streak-side"><div class="ss-item"><div class="ss-dot w"></div><div class="ss-num w">'+(d.lw?d.lw+'d':'—')+'</div></div><div class="ss-item"><div class="ss-dot l"></div><div class="ss-num l">'+(d.ll?d.ll+'d':'—')+'</div></div></div></div>';
+}
+function sb(l,v,c){return'<div class="sbox"><div class="sbox-lbl">'+l+'</div><div class="sbox-val '+(c||'n')+'">'+v+'</div></div>';}
+function aTDD(trades,as,md){
+  let bal=as,peak=as,mu=0,fail=false;
+  for(const t of trades){bal+=t.pnl;if(bal>peak)peak=bal;const thr=Math.min(peak-md,as);const u=peak-bal;if(u>mu)mu=u;if(bal<=thr)fail=true;}
+  return{mu,fail};
+}
+function updateSB(){
+  const el=document.getElementById('sbSum');const items=[];
+  if(hB){const tr=DD.filter(d=>d.pnl!==0);const tot=tr.reduce((s,d)=>s+d.pnl,0);const eb=DD[DD.length-1].bal;items.push({k:'Live P&L',v:f2(tot),pos:tot>=0});items.push({k:'Zůstatek',v:'$'+eb.toFixed(0)});items.push({k:'Obch. dny',v:tr.length});}
+  if(hO){const tot=AT.reduce((s,t)=>s+t.pnl,0);items.push({k:'Challenge P&L',v:f2(tot),pos:tot>=0});items.push({k:'Obchody',v:AT.length});}
+  if(items.length){el.classList.remove('hidden');document.getElementById('sbRows').innerHTML=items.map(i=>'<div class="sum-row"><span class="sum-key">'+i.k+'</span><span class="sum-val'+(i.pos===true?' pos':i.pos===false?' neg':'')+'">'+i.v+'</span></div>').join('');}
+}
+function renderLS(){
+  if(!hB){document.getElementById('lsCard').classList.add('hidden');return;}
+  document.getElementById('lsCard').classList.remove('hidden');
+  const tr=DD.filter(d=>d.pnl!==0);const s=cSt(tr);const eb=DD[DD.length-1].bal;
+  let peak=DD[0].bal,md=0;DD.forEach(d=>{if(d.bal>peak)peak=d.bal;const dd=peak-d.bal;if(dd>md)md=dd;});
+  const sd=cSD(tr);
+  document.getElementById('lsGrid').innerHTML=
+    sb('Net P&L',f2(s.tot),s.tot>=0?'pos':'neg')+
+    sb('Daily win rate',s.n?s.wr.toFixed(1)+'%':'—',s.wr>=50?'pos':'neg')+
+    strBox(sd)+
+    sb('Prům. zisk',s.aw?'+$'+s.aw.toFixed(2):'—')+
+    sb('Prům. ztráta',s.al?'-$'+s.al.toFixed(2):'—')+
+    sb('Zůstatek','$'+eb.toFixed(2))+
+    sb('Obch. dny',tr.length)+
+    sb('Max drawdown','-$'+md.toFixed(2));
+}
+function renderCS(){
+  if(!hO){document.getElementById('csCard').classList.add('hidden');return;}
+  document.getElementById('csCard').classList.remove('hidden');
+  const s=cSt(AT);
+  const di=Object.entries(CDM).sort((a,b)=>a[0].localeCompare(b[0])).map(([,p])=>({pnl:p}));
+  const ds=cSt(di);const{mu}=aTDD([...AT].sort((a,b)=>a.time-b.time),P.accountSize,P.maxDD);
+  const sd=cSD(di);
+  document.getElementById('csGrid').innerHTML=
+    sb('Net P&L',f2(s.tot),s.tot>=0?'pos':'neg')+
+    sb('Daily win rate',ds.n?ds.wr.toFixed(1)+'%':'—',ds.wr>=50?'pos':'neg')+
+    strBox(sd)+
+    sb('Prům. zisk (trade)',s.aw?'+$'+s.aw.toFixed(2):'—')+
+    sb('Prům. ztráta (trade)',s.al?'-$'+s.al.toFixed(2):'—')+
+    sb('Obch. dny',Object.keys(CDM).length)+
+    sb('Trailing DD (real.)','$'+mu.toFixed(0),mu>P.maxDD*0.8?'neg':'n')+
+    sb('Zůstatek','$'+(P.accountSize+s.tot).toFixed(0));
+}
+function cm(d){CM+=d;if(CM>11){CM=0;CY++;}if(CM<0){CM=11;CY--;}renderAll();}
+function renderCal(){
+  const months=['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+  document.getElementById('calT').textContent=months[CM]+' '+CY;
+  const fd=new Date(CY,CM,1).getDay(),off=fd===0?6:fd-1;
+  const dim=new Date(CY,CM+1,0).getDate(),today=new Date();
+  // Calculate weekly P&L
+  const wP={},wD={};
+  for(let d=1;d<=dim;d++){
+    const wk=wkN(new Date(CY,CM,d));
+    if(!wP[wk]){wP[wk]=0;wD[wk]=0;}
+    const iso=CY+'-'+String(CM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const tot=glP(iso)+(CDM[iso]||0);
+    if(tot!==0){wP[wk]+=tot;wD[wk]++;}
+  }
+  // Build unified 8-column grid (7 days + week)
+  let html='';
+  // Header row
+  const dows=['Po','Út','St','Čt','Pá','So','Ne'];
+  dows.forEach(d=>html+='<div class="cal-dow">'+d+'</div>');
+  html+='<div class="cal-dow">Týden</div>';
+  // Day cells with week cells injected after each row
+  let pos=0; // position in row (0-6)
+  let wkIdx=0;
+  // Empty offset cells
+  for(let i=0;i<off;i++){
+    html+='<div class="cal-day empty"><div class="cal-day-n"></div></div>';
+    pos++;
+    if(pos===7){
+      wkIdx++;
+      const p=wP[wkIdx]||0,dd=wD[wkIdx]||0,cls=p>0?'ww':p<0?'wl_':'';
+      html+='<div class="wk '+cls+'"><div class="wl">T'+wkIdx+'</div><div class="wp">'+f0(p)+'</div><div class="wd">'+dd+'d</div></div>';
+      pos=0;
+    }
+  }
+  // Day cells
+  for(let d=1;d<=dim;d++){
+    const isT=today.getFullYear()===CY&&today.getMonth()===CM&&today.getDate()===d;
+    const iso=CY+'-'+String(CM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const lP=glP(iso),lB=glB(iso),cP=CDM[iso]||0,tot=lP+cP,has=lP!==0||cP!==0;
+    const cls=has?(tot>0?'win':tot<0?'loss':'notr'):'';
+    const ts=isT?'outline:2px solid #111;':'';
+    const att=has?'onclick="openMod(\''+iso+'\')" class="cal-day '+cls+' click" style="'+ts+'"':'class="cal-day '+cls+'" style="'+ts+'"';
+    let inner='<div class="cal-day-n">'+d+'</div>';
+    if(has){
+      if(hB&&hO&&(lP!==0||cP!==0)){
+        inner+='<div class="cal-day-t">'+f2(tot)+'</div>';
+        if(lP!==0)inner+='<div class="cal-day-r"><span class="rl">📈</span><span class="rv '+(lP>0?'rp':'rn')+'">'+f2(lP)+'</span></div>';
+        if(cP!==0)inner+='<div class="cal-day-r"><span class="rl">🏆</span><span class="rv '+(cP>0?'rp':'rn')+'">'+f2(cP)+'</span></div>';
+      }else if(lP!==0){
+        inner+='<div class="cal-day-t">'+f2(lP)+'</div>';
+        if(lB)inner+='<div class="cal-day-r"><span class="rl" style="font-size:8px">bal</span><span class="rv" style="color:#888;font-size:9px">$'+lB.toFixed(0)+'</span></div>';
+      }else if(cP!==0){
+        inner+='<div class="cal-day-t">'+f2(cP)+'</div>';
+        inner+='<div class="cal-day-r"><span class="rl">🏆</span><span class="rv '+(cP>0?'rp':'rn')+'" style="font-size:9px">challenge</span></div>';
+      }
+    }
+    html+='<div '+att+'>'+inner+'</div>';
+    pos++;
+    if(pos===7){
+      wkIdx++;
+      const p=wP[wkIdx]||0,dd=wD[wkIdx]||0,cls2=p>0?'ww':p<0?'wl_':'';
+      html+='<div class="wk '+cls2+'"><div class="wl">T'+wkIdx+'</div><div class="wp">'+f0(p)+'</div><div class="wd">'+dd+'d</div></div>';
+      pos=0;
+    }
+  }
+  // Fill last incomplete row
+  if(pos>0){
+    for(let i=pos;i<7;i++)html+='<div class="cal-day empty"></div>';
+    wkIdx++;
+    const p=wP[wkIdx]||0,dd=wD[wkIdx]||0,cls2=p>0?'ww':p<0?'wl_':'';
+    html+='<div class="wk '+cls2+'"><div class="wl">T'+wkIdx+'</div><div class="wp">'+f0(p)+'</div><div class="wd">'+dd+'d</div></div>';
+  }
+  document.getElementById('calG').innerHTML=html;
+  let leg='<div class="leg-i"><div class="leg-d" style="background:#dbeafe;border:1px solid #93c5fd"></div>Zisk</div>';
+  leg+='<div class="leg-i"><div class="leg-d" style="background:#fee2e2;border:1px solid #fca5a5"></div>Ztráta</div>';
+  leg+='<div class="leg-i"><div class="leg-d" style="background:#f8f9fb;border:1px solid #dde0e5"></div>Bez obchodů</div>';
+  if(hB&&hO)leg+='<div class="leg-i" style="margin-left:6px;color:#aaa;font-size:10px">📈 Live &nbsp;🏆 Challenge</div>';
+  document.getElementById('calLeg').innerHTML=leg;
+}
+
+function openMod(iso){
+  const lP=glP(iso),lB=glB(iso),cP=CDM[iso]||0,tot=lP+cP;
+  const dt=AT.filter(t=>t.time.toISOString().slice(0,10)===iso);
+  const w=dt.filter(t=>t.pnl>0).length,l=dt.filter(t=>t.pnl<0).length;
+  const d=new Date(iso+'T12:00:00'),ds=d.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const tEl=document.getElementById('mT');
+  tEl.textContent=tot>0?'+'+f2(tot).slice(1)+' zisk':tot<0?f2(tot)+' ztráta':'Breakeven';
+  tEl.style.color=tot>0?'#002B7F':tot<0?'#CE1126':'#111';
+  document.getElementById('mD').textContent=ds;
+  let b='<div class="ms">';
+  if(hB&&hO){b+='<div class="ms-b"><div class="ms-l">Celkový P&L</div><div class="ms-v '+(tot>=0?'pos':'neg')+'">'+f2(tot)+'</div></div><div class="ms-b"><div class="ms-l">📈 Live P&L</div><div class="ms-v '+(lP>=0?'pos':'neg')+'">'+(lP!==0?f2(lP):'—')+'</div></div><div class="ms-b"><div class="ms-l">🏆 Challenge P&L</div><div class="ms-v '+(cP>=0?'pos':'neg')+'">'+(cP?f2(cP):'—')+'</div></div>';}
+  else if(hB){b+='<div class="ms-b"><div class="ms-l">Live P&L</div><div class="ms-v '+(lP>=0?'pos':'neg')+'">'+f2(lP)+'</div></div>';}
+  else{b+='<div class="ms-b"><div class="ms-l">Challenge P&L</div><div class="ms-v '+(cP>=0?'pos':'neg')+'">'+f2(cP)+'</div></div>';}
+  if(lB)b+='<div class="ms-b"><div class="ms-l">Zůstatek</div><div class="ms-v">$'+lB.toFixed(2)+'</div></div>';
+  // Comissions: difference between realized P&L sum and balance change
+  if(lB&&hB){
+    const prevDay=DD.slice().reverse().find(x=>x.ds<iso);
+    const prevBal=prevDay?prevDay.bal:(DD[0]?DD[0].bal-DD[0].pnl:0);
+    const balChg=lB-prevBal;
+    const comm=lP-balChg;
+    if(Math.abs(comm)>0.01)b+='<div class="ms-b"><div class="ms-l">Komise (est.)</div><div class="ms-v" style="color:#888">-$'+Math.abs(comm).toFixed(2)+'</div></div>';
+  }
+  if(dt.length){
+    const aw=w?dt.filter(t=>t.pnl>0).reduce((s,t)=>s+t.pnl,0)/w:0;
+    const al=l?Math.abs(dt.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0))/l:0;
+    const big=Math.max(...dt.map(t=>t.pnl)),sm=Math.min(...dt.map(t=>t.pnl));
+    b+='<div class="ms-b"><div class="ms-l">Obchody</div><div class="ms-v">'+dt.length+'</div></div><div class="ms-b"><div class="ms-l">Win / Loss</div><div class="ms-v">'+w+'W / '+l+'L</div></div><div class="ms-b"><div class="ms-l">Win rate</div><div class="ms-v '+(w/dt.length>=0.5?'pos':'neg')+'">'+(w/dt.length*100).toFixed(0)+'%</div></div><div class="ms-b"><div class="ms-l">Prům. zisk</div><div class="ms-v pos">'+(aw?'+$'+aw.toFixed(0):'—')+'</div></div><div class="ms-b"><div class="ms-l">Prům. ztráta</div><div class="ms-v neg">'+(al?'-$'+al.toFixed(0):'—')+'</div></div><div class="ms-b"><div class="ms-l">Nejlepší</div><div class="ms-v pos">+$'+big.toFixed(0)+'</div></div><div class="ms-b"><div class="ms-l">Nejhorší</div><div class="ms-v neg">-$'+Math.abs(sm).toFixed(0)+'</div></div>';
+  }
+  b+='</div>';
+  if(dt.length){
+    b+='<div class="ms-sec">Obchody ('+dt.length+')</div>';
+    [...dt].sort((a,bb)=>a.time-bb.time).forEach(t=>{const won=t.pnl>0;b+='<div class="tr-row"><div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:12px;font-weight:600">'+t.sym+' <span style="padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:'+(t.si==='Long'?'#dbeafe':'#fee2e2')+';color:'+(t.si==='Long'?'#1d4ed8':'#b91c1c')+'">'+t.si+'</span></div><div style="font-size:10px;color:#aaa">'+t.ts.slice(11,16)+' · '+t.en.toFixed(2)+' → '+t.ex.toFixed(2)+'</div></div><div style="color:'+(won?'#002B7F':'#CE1126')+';font-weight:700">'+(won?'+$':'-$')+Math.abs(t.pnl).toFixed(0)+'</div></div>';});
+  }
+  document.getElementById('mB').innerHTML=b;
+  document.getElementById('mOv').classList.remove('hidden');
+}
+function closeMod(e){if(e.target===document.getElementById('mOv'))closeModX();}
+function closeModX(){document.getElementById('mOv').classList.add('hidden');}
+function renderYr(){
+  const yrs=new Set();DD.forEach(d=>yrs.add(d.do_.getFullYear()));Object.keys(CDM).forEach(k=>yrs.add(new Date(k+'T12:00:00').getFullYear()));
+  if(!yrs.size)return;
+  const ms=['Led','Úno','Bře','Dub','Kvě','Čer','Čvc','Srp','Zář','Říj','Lis','Pro'];
+  let html='<div class="ygh"></div>';ms.forEach(m=>html+='<div class="ygh">'+m+'</div>');html+='<div class="ygh">Celkem</div>';
+  [...yrs].sort().forEach(yr=>{
+    html+='<div class="ygy">'+yr+'</div>';let yt=0,yd=0;
+    for(let m=0;m<12;m++){
+      const lp=DD.filter(d=>d.do_.getFullYear()===yr&&d.do_.getMonth()===m).reduce((s,d)=>s+d.pnl,0);
+      const td=DD.filter(d=>d.do_.getFullYear()===yr&&d.do_.getMonth()===m&&d.pnl!==0).length;
+      let cp=0;Object.entries(CDM).forEach(([k,v])=>{const d=new Date(k+'T12:00:00');if(d.getFullYear()===yr&&d.getMonth()===m)cp+=v;});
+      const p=lp+cp;yt+=p;yd+=td;
+      const hL=DD.some(d=>d.do_.getFullYear()===yr&&d.do_.getMonth()===m);
+      const hC=Object.keys(CDM).some(k=>{const d=new Date(k+'T12:00:00');return d.getFullYear()===yr&&d.getMonth()===m;});
+      if(!hL&&!hC)html+='<div class="ygc ye"><div class="yp" style="color:#ccc">—</div></div>';
+      else html+='<div class="ygc '+(p>0?'yw':p<0?'yl':'')+'"><div class="yp">'+f0(p)+'</div><div class="ys">'+td+'d</div></div>';
+    }
+    html+='<div class="ygc yt"><div class="yp '+(yt>=0?'pos':'neg')+'">'+f0(yt)+'</div><div class="ys">'+yd+'d</div></div>';
+  });
+  document.getElementById('yrG').innerHTML=html;
+}
+function renderEq(){
+  if(!hB){document.getElementById('eqC').innerHTML='<div class="card no-data">Nahraj Account Balance History</div>';return;}
+  document.getElementById('eqC').innerHTML='<div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:.6rem">Equity křivka</div><div class="cc" id="ec"><span style="font-size:11px;color:#888;font-weight:600">Zobrazit:</span><button class="cb active" onclick="sER(\'all\',this)">Vše</button><button class="cb" onclick="sER(7,this)">7d</button><button class="cb" onclick="sER(14,this)">14d</button><button class="cb" onclick="sER(30,this)">30d</button><button class="cb" onclick="sER(60,this)">60d</button><span style="font-size:10px;color:#aaa">· Scroll=zoom · Přetáhni=posun</span></div><div class="ch-wrap"><canvas id="eqCv"></canvas></div><div style="height:12px"></div><div style="font-size:14px;font-weight:700;margin-bottom:.6rem">Denní P&L</div><div class="cc" id="dc"><span style="font-size:11px;color:#888;font-weight:600">Zobrazit:</span><button class="cb active" onclick="sDR(\'all\',this)">Vše</button><button class="cb" onclick="sDR(7,this)">7d</button><button class="cb" onclick="sDR(14,this)">14d</button><button class="cb" onclick="sDR(30,this)">30d</button><button class="cb" onclick="sDR(60,this)">60d</button></div><div class="ch-wrap"><canvas id="dCv"></canvas></div></div>';
+  setTimeout(()=>{bEq('all');bDai('all');},100);
+}
+function bEq(r){let d=r==='all'?DD:DD.slice(-r);if(CH.eq)CH.eq.destroy();CH.eq=new Chart(document.getElementById('eqCv'),{type:'line',data:{labels:d.map(x=>x.ds.slice(5)),datasets:[{data:d.map(x=>+x.bal.toFixed(2)),borderColor:'#1d4ed8',backgroundColor:'rgba(29,78,216,0.07)',borderWidth:2,pointRadius:2,tension:.3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'},pan:{enabled:true,mode:'x'}}},scales:{x:{ticks:{maxTicksLimit:10,autoSkip:true,color:'#aaa',font:{size:11}}},y:{ticks:{color:'#aaa',font:{size:11},callback:v=>v+'$'}}}}});}
+function bDai(r){let tr=DD.filter(d=>d.pnl!==0);if(r!=='all')tr=tr.slice(-r);const dd=tr.map(d=>+d.pnl.toFixed(2));if(CH.da)CH.da.destroy();CH.da=new Chart(document.getElementById('dCv'),{type:'bar',data:{labels:tr.map(d=>d.ds.slice(5)),datasets:[{data:dd,backgroundColor:dd.map(v=>v>0?'#1d4ed8':'#CE1126'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'},pan:{enabled:true,mode:'x'}}},scales:{x:{ticks:{maxTicksLimit:14,autoSkip:true,color:'#aaa',font:{size:11},maxRotation:45}},y:{ticks:{color:'#aaa',font:{size:11},callback:v=>v+'$'}}}}});}
+function sER(r,b){document.querySelectorAll('#ec .cb').forEach(x=>x.classList.remove('active'));b.classList.add('active');bEq(r);}
+function sDR(r,b){document.querySelectorAll('#dc .cb').forEach(x=>x.classList.remove('active'));b.classList.add('active');bDai(r);}
+function renderChal(){
+  if(!hO){document.getElementById('chC').innerHTML='<div class="card no-data">Nahraj Order History</div>';return;}
+  const accs=[...new Set(AT.map(t=>t.acc))].sort();let html='';
+  for(const acc of accs){
+    const tr=[...AT.filter(t=>t.acc===acc)].sort((a,b)=>a.time-b.time);
+    const tot=tr.reduce((s,t)=>s+t.pnl,0);
+    const dm={};for(const t of tr){const d=t.time.toISOString().slice(0,10);if(!dm[d])dm[d]=0;dm[d]+=t.pnl;}
+    const days=Object.keys(dm).length,dv=Object.values(dm),wd=dv.length?Math.min(...dv):0,hasL=tr.some(t=>t.isL);
+    const{mu,fail}=aTDD(tr,P.accountSize,P.maxDD);
+    const fD=fail,fDa=Math.abs(wd)>=P.dailyLoss,pass=!fD&&!fDa&&!hasL&&tot>=P.profitTarget&&days>=P.minDays;
+    let bc='active',bl='Aktivní';if(hasL){bc='liq';bl='Auto-Liq';}if(fD||fDa){bc='failed';bl='Nesplněno';}if(pass){bc='passed';bl='Splněno ✓';}
+    const w=tr.filter(t=>t.pnl>0).length,l=tr.filter(t=>t.pnl<0).length;
+    const aw=w?tr.filter(t=>t.pnl>0).reduce((s,t)=>s+t.pnl,0)/w:0;
+    const al=l?Math.abs(tr.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0))/l:0;
+    const pf=aw&&al&&w&&l?(aw*w)/(al*l):0,dw=dv.filter(v=>v>0).length;
+    const big=tr.length?Math.max(...tr.map(t=>t.pnl)):0,sm=tr.length?Math.min(...tr.map(t=>t.pnl)):0;
+    const lt=tr.filter(t=>t.si==='Long').length,st=tr.filter(t=>t.si==='Short').length;
+    const lw=tr.filter(t=>t.si==='Long'&&t.pnl>0).length,sw=tr.filter(t=>t.si==='Short'&&t.pnl>0).length;
+    const pp=Math.min(Math.max(tot/P.profitTarget*100,0),100),dp=Math.min(mu/P.maxDD*100,100),dlp=Math.min(Math.abs(wd)/P.dailyLoss*100,100),dayp=Math.min(days/P.minDays*100,100);
+    html+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.9rem"><div><div style="font-size:15px;font-weight:700">Apex $'+(P.accountSize/1000).toFixed(0)+'k Standard</div><div style="font-size:11px;color:#888;margin-top:2px">'+acc+' · '+tr.length+' obchodů · '+days+' dní</div></div><span class="badge '+bc+'">'+bl+'</span></div>';
+    html+='<div class="prog"><div class="prog-top"><div class="prog-n">💰 Profit target</div><div class="prog-v" style="color:'+(tot>=0?'#002B7F':'#CE1126')+'">'+f0(tot)+' <span style="color:#ccc;font-weight:400">/ $'+P.profitTarget+'</span></div></div><div class="prog-bar"><div class="prog-fill fb" style="width:'+pp+'%"></div></div></div>';
+    html+='<div class="prog"><div class="prog-top"><div class="prog-n">📉 Trailing DD (realized)</div><div class="prog-v" style="color:'+(dp>80?'#CE1126':dp>60?'#d97706':'#111')+'">$'+mu.toFixed(0)+' <span style="color:#ccc;font-weight:400">/ $'+P.maxDD+'</span></div></div><div class="prog-bar"><div class="prog-fill '+(dp>80?'fr':dp>60?'fo':'fg')+'" style="width:'+dp+'%"></div></div></div>';
+    html+='<div class="prog"><div class="prog-top"><div class="prog-n">⚠️ Worst day</div><div class="prog-v" style="color:'+(dlp>80?'#CE1126':dlp>60?'#d97706':'#111')+'">$'+Math.abs(wd).toFixed(0)+' <span style="color:#ccc;font-weight:400">/ $'+P.dailyLoss+'</span></div></div><div class="prog-bar"><div class="prog-fill '+(dlp>80?'fr':dlp>60?'fo':'fg')+'" style="width:'+dlp+'%"></div></div></div>';
+    html+='<div class="prog"><div class="prog-top"><div class="prog-n">📅 Obchodní dny</div><div class="prog-v">'+days+' <span style="color:#ccc;font-weight:400">/ '+P.minDays+'</span></div></div><div class="prog-bar"><div class="prog-fill fb" style="width:'+dayp+'%"></div></div></div>';
+    html+='<div class="warn">⚠️ <b>Trailing DD:</b> Apex počítá včetně unrealized P&L — zobrazený DD je pouze realized.</div>';
+    html+='<div class="divd"></div><div style="font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">📊 Statistiky obchodů</div><div class="ts-grid">';
+    html+='<div class="ts"><div class="ts-l">Net P&L</div><div class="ts-v '+(tot>=0?'pos':'neg')+'">'+f2(tot)+'</div></div><div class="ts"><div class="ts-l">Celkem</div><div class="ts-v">'+tr.length+'</div></div><div class="ts"><div class="ts-l">Výhry</div><div class="ts-v pos">'+w+'</div></div><div class="ts"><div class="ts-l">Prohry</div><div class="ts-v neg">'+l+'</div></div>';
+    html+='<div class="ts"><div class="ts-l">Win rate</div><div class="ts-v '+(w/tr.length>=0.5?'pos':'neg')+'">'+(tr.length?(w/tr.length*100).toFixed(1)+'%':'—')+'</div></div><div class="ts"><div class="ts-l">Daily win rate</div><div class="ts-v '+(dw/days>=0.5?'pos':'neg')+'">'+(days?(dw/days*100).toFixed(1)+'%':'—')+'</div></div><div class="ts"><div class="ts-l">Profit factor</div><div class="ts-v '+(pf>=1?'pos':'neg')+'">'+pf.toFixed(2)+'</div></div>';
+    html+='<div class="ts"><div class="ts-l">Prům. zisk</div><div class="ts-v pos">'+(aw?'+$'+aw.toFixed(0):'—')+'</div></div><div class="ts"><div class="ts-l">Prům. ztráta</div><div class="ts-v neg">'+(al?'-$'+al.toFixed(0):'—')+'</div></div><div class="ts"><div class="ts-l">Nejlepší trade</div><div class="ts-v pos">+$'+big.toFixed(0)+'</div></div><div class="ts"><div class="ts-l">Nejhorší trade</div><div class="ts-v neg">-$'+Math.abs(sm).toFixed(0)+'</div></div>';
+    html+='<div class="ts"><div class="ts-l">Long (win%)</div><div class="ts-v">'+lt+' <span style="font-size:10px;color:#888">('+( lt?(lw/lt*100).toFixed(0)+'%':'—')+')</span></div></div><div class="ts"><div class="ts-l">Short (win%)</div><div class="ts-v">'+st+' <span style="font-size:10px;color:#888">'+(st?'('+( sw/st*100).toFixed(0)+'%)':'(—)')+'</span></div></div><div class="ts"><div class="ts-l">Zůstatek</div><div class="ts-v '+((P.accountSize+tot)>=P.accountSize?'pos':'neg')+'">$'+(P.accountSize+tot).toFixed(0)+'</div></div>';
+    html+='</div>'+(hasL?'<div class="liqb">⚡ Auto-liquidation — účet byl uzavřen brokerem.</div>':'')+'</div>';
+  }
+  if(!html)html='<div class="card no-data">Žádné uzavřené obchody</div>';
+  document.getElementById('chC').innerHTML=html;
+}
+function renderTrades(){
+  if(!AT.length)return;
+  const s=[...AT].sort((a,b)=>b.time-a.time);
+  let html='<div class="card" style="overflow-x:auto;max-height:520px;overflow-y:auto;padding:0"><table class="tbl"><thead><tr><th>Čas</th><th>Účet</th><th>Sym</th><th>Směr</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&L</th></tr></thead><tbody>';
+  for(const t of s){const won=t.pnl>0;html+='<tr><td style="color:#aaa;font-size:11px">'+t.ts.slice(0,16)+'</td><td style="font-size:11px;color:#aaa">'+t.acc.split('-').slice(-2).join('-')+'</td><td><strong>'+t.sym+'</strong></td><td><span style="padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;background:'+(t.si==='Long'?'#dbeafe':'#fee2e2')+';color:'+(t.si==='Long'?'#1d4ed8':'#b91c1c')+'">'+t.si+'</span></td><td>'+t.qty+'</td><td>'+t.en.toFixed(2)+'</td><td>'+t.ex.toFixed(2)+'</td><td style="color:'+(won?'#002B7F':'#CE1126')+';font-weight:700">'+(won?'+$':'-$')+Math.abs(t.pnl).toFixed(0)+'</td></tr>';}
+  html+='</tbody></table></div>';document.getElementById('trC').innerHTML=html;
+}
+function applyP(){
+  P.accountSize=parseFloat(document.getElementById('sSize').value)||50000;P.profitTarget=parseFloat(document.getElementById('sTarget').value)||3000;
+  P.maxDD=parseFloat(document.getElementById('sDD').value)||2500;P.dailyLoss=parseFloat(document.getElementById('sDaily').value)||2500;
+  P.minDays=parseInt(document.getElementById('sDays').value)||7;if(hO)renderChal();go('challenge');
+}
+</script>
+</body>
+</html>
